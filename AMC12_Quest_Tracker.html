@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMC 12 Quest — Tracker</title>
+<style>
+  :root{
+    --bg:#0B1120; --panel:#121C32; --panel2:#111A2E; --border:#26314C;
+    --text:#E6EAF4; --muted:#8693B2; --line:#1E2740;
+    --cyan:#22D3EE; --violet:#8B5CF6; --lime:#A3E635; --amber:#FBBF24; --pink:#F472B6; --rose:#FB7185;
+    --mono:ui-monospace,'DejaVu Sans Mono',Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,'Liberation Sans',Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+  body{padding:26px 18px 60px;max-width:1000px;margin:0 auto;}
+  a{color:var(--cyan);text-decoration:none;}
+  .mono{font-family:var(--mono);}
+  .hud{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);}
+  .secttl{font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--cyan);font-weight:700;margin:30px 2px 14px;}
+
+  /* hero */
+  .hero{border-radius:18px;background:linear-gradient(135deg,#10203B,#0E1730 55%,#160F33);border:1px solid var(--border);padding:24px 24px 22px;}
+  .hero h1{font-size:40px;line-height:1;letter-spacing:-1px;font-weight:800;color:#fff;}
+  .hero h1 span{color:var(--cyan);}
+  .hero p{font-size:13.5px;color:#AEB9D4;margin-top:9px;max-width:620px;line-height:1.5;}
+
+  /* XP dashboard */
+  .dash{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:18px;}
+  @media(max-width:720px){.dash{grid-template-columns:1fr;}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;}
+  .xpnum{font-family:var(--mono);font-size:46px;font-weight:700;color:var(--lime);line-height:1;}
+  .xpnum small{font-size:15px;color:var(--muted);font-weight:400;}
+  .lvlnow{font-family:var(--mono);font-size:12px;color:var(--text);margin-top:6px;}
+  .lvlnow b{color:var(--amber);}
+  .bar{height:14px;border-radius:8px;background:#0C1424;border:1px solid var(--border);margin-top:14px;overflow:hidden;position:relative;}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--lime));border-radius:8px;width:0;transition:width .35s;}
+  .flags{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:6px;}
+
+  .counters{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:420px){.counters{grid-template-columns:1fr;}}
+  .ctr{background:#0E1830;border:1px solid var(--border);border-radius:11px;padding:11px 12px;}
+  .ctr .lab{font-size:11px;color:#C3CCE2;line-height:1.25;}
+  .ctr .lab b{color:#fff;display:block;font-size:12px;}
+  .ctr .row{display:flex;align-items:center;gap:8px;margin-top:8px;}
+  .ctr .val{font-family:var(--mono);font-size:20px;font-weight:700;min-width:42px;text-align:center;color:var(--cyan);}
+  .btn{cursor:pointer;border:1px solid var(--border);background:#16213B;color:var(--text);width:30px;height:30px;border-radius:8px;font-size:18px;line-height:1;font-family:var(--mono);user-select:none;}
+  .btn:hover{border-color:var(--cyan);}
+  .btn.minus{color:var(--muted);}
+  .ctr .xpw{font-family:var(--mono);font-size:9px;color:var(--muted);margin-left:auto;}
+
+  /* levels */
+  .level{border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:16px;background:var(--panel2);}
+  .lhead{padding:14px 18px;color:#0B1120;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  .lhead .l-meta .l1{font-family:var(--mono);font-size:10px;letter-spacing:2px;font-weight:700;opacity:.8;}
+  .lhead .l-meta .l2{font-size:21px;font-weight:800;}
+  .lhead .l-meta .l3{font-family:var(--mono);font-size:11px;font-weight:700;opacity:.85;margin-top:2px;}
+  .lhead .l-prog{font-family:var(--mono);font-size:12px;font-weight:700;text-align:right;}
+  .stamp{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:1px;border:2px solid #0B1120;color:#0B1120;padding:3px 9px;border-radius:7px;transform:rotate(-3deg);opacity:0;}
+  .stamp.on{opacity:1;}
+  .lbody{padding:8px 18px 16px;}
+  .quest{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;}
+  .quest:first-child{border-top:none;}
+  .box{flex:none;width:20px;height:20px;border:2px solid #46537A;border-radius:6px;margin-top:1px;position:relative;transition:.15s;}
+  .quest.done .box{border-color:transparent;}
+  .quest.done .box::after{content:"";position:absolute;inset:0;border-radius:4px;}
+  .quest .qt{font-size:13.5px;color:#C7D0E6;line-height:1.4;}
+  .quest .qt b{color:#fff;}
+  .quest.done .qt{color:#6B7798;}
+  .quest.done .qt b{color:#9AA6C4;}
+  .tag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.5px;color:#0B1120;padding:1px 6px;border-radius:4px;vertical-align:middle;margin-left:4px;}
+
+  /* streak */
+  .streakwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;}
+  .streakwrap .big{font-family:var(--mono);font-size:40px;font-weight:700;color:var(--amber);line-height:1;}
+  .streakwrap .lab{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:1px;}
+  .logbtn{cursor:pointer;background:linear-gradient(135deg,var(--lime),#84CC16);color:#0B1120;font-weight:800;border:none;border-radius:11px;padding:13px 18px;font-size:14px;font-family:var(--sans);}
+  .logbtn:disabled{opacity:.45;cursor:default;}
+  .heat{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;}
+  .day{width:15px;height:15px;border-radius:3px;background:#152038;border:1px solid #22304E;}
+  .day.on{background:var(--lime);border-color:var(--lime);}
+  .day.today{box-shadow:0 0 0 2px var(--amber);}
+
+  /* badges */
+  .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .badge{border:1px solid var(--border);background:#0E1830;border-radius:12px;padding:12px;opacity:.45;filter:grayscale(.7);transition:.25s;}
+  .badge.on{opacity:1;filter:none;border-color:#34507A;background:#101C36;}
+  .badge .bdot{width:11px;height:11px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:7px;}
+  .badge .bn{font-size:12.5px;font-weight:800;color:#fff;}
+  .badge .bc{font-size:10.5px;color:#93A0BE;margin-top:4px;line-height:1.35;}
+  .badge .lock{float:right;font-family:var(--mono);font-size:9px;color:var(--muted);}
+  .badge.on .lock{color:var(--lime);}
+
+  /* ladder */
+  .rung{font-family:var(--mono);font-size:10.5px;letter-spacing:1px;margin:12px 0 6px;font-weight:700;}
+  .papers{display:flex;flex-wrap:wrap;gap:8px;}
+  .paper{font-family:var(--mono);font-size:11px;border:1px solid var(--border);background:#0E1830;border-radius:8px;padding:7px 11px;color:var(--cyan);}
+  .paper:hover{border-color:var(--cyan);}
+
+  .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px;}
+  .ghost{cursor:pointer;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:9px;padding:9px 14px;font-size:12px;font-family:var(--mono);}
+  .ghost:hover{border-color:var(--rose);color:var(--rose);}
+  .save-note{font-family:var(--mono);font-size:10px;color:var(--muted);}
+  .foot{font-family:var(--mono);font-size:9px;color:#5C688A;letter-spacing:1px;text-transform:uppercase;margin-top:24px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="hud">Campaign Tracker // Season 2026</div>
+<div class="hero" style="margin-top:10px;">
+  <h1>AMC&nbsp;12 <span>QUEST</span></h1>
+  <p>Click quests to complete them, log your training days, and bank XP. Everything saves automatically in this browser —
+  bookmark it or host it and it remembers where you left off.</p>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dash">
+  <div class="card">
+    <div class="hud" style="margin-bottom:8px;">Total XP</div>
+    <div class="xpnum"><span id="xpTotal">0</span> <small>/ 1450 XP</small></div>
+    <div class="lvlnow">CURRENT LEVEL: <b id="lvlNow">1 — Foundations</b></div>
+    <div class="bar"><i id="xpBar"></i></div>
+    <div class="flags"><span>0</span><span>L1·250</span><span>L2·750</span><span>L3·1150</span><span>L4·1450</span></div>
+  </div>
+  <div class="card">
+    <div class="hud" style="margin-bottom:10px;">Log your reps — XP updates live</div>
+    <div class="counters">
+      <div class="ctr"><div class="lab"><b>Alcumus solved</b>problems reviewed</div>
+        <div class="row"><button class="btn minus" data-dec="alcumus">−</button><span class="val" id="v_alcumus">0</span><button class="btn" data-inc="alcumus">+</button><span class="xpw">×1 XP</span></div></div>
+      <div class="ctr"><div class="lab"><b>Timed papers</b>full past papers</div>
+        <div class="row"><button class="btn minus" data-dec="papers">−</button><span class="val" id="v_papers">0</span><button class="btn" data-inc="papers">+</button><span class="xpw">×5 XP</span></div></div>
+      <div class="ctr"><div class="lab"><b>Error-log re-solves</b>cold, a week later</div>
+        <div class="row"><button class="btn minus" data-dec="errlog">−</button><span class="val" id="v_errlog">0</span><button class="btn" data-inc="errlog">+</button><span class="xpw">×3 XP</span></div></div>
+      <div class="ctr"><div class="lab"><b>Full mocks</b>exam conditions</div>
+        <div class="row"><button class="btn minus" data-dec="mocks">−</button><span class="val" id="v_mocks">0</span><button class="btn" data-inc="mocks">+</button><span class="xpw">×5 XP</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- STREAK -->
+<div class="secttl">Streak — log a box every day you train</div>
+<div class="card">
+  <div class="streakwrap">
+    <div><div class="big" id="streakNow">0</div><div class="lab">DAY STREAK</div></div>
+    <div><div class="big" style="color:var(--cyan);" id="streakBest">0</div><div class="lab">BEST</div></div>
+    <div><div class="big" style="color:var(--violet);" id="sessTotal">0</div><div class="lab">SESSIONS</div></div>
+    <div style="margin-left:auto;"><button class="logbtn" id="logBtn">＋ Log today's session</button></div>
+  </div>
+  <div class="heat" id="heat"></div>
+  <div class="mono" style="font-size:9.5px;color:var(--muted);margin-top:9px;">LAST 35 DAYS · AMBER RING = TODAY</div>
+</div>
+
+<!-- LEVELS -->
+<div class="secttl">The Campaign — click a quest to complete it</div>
+<div id="levels"></div>
+
+<!-- BADGES -->
+<div class="secttl">Trophy Wall — unlocks itself as you go</div>
+<div class="badges" id="badges"></div>
+
+<!-- LADDER -->
+<div class="secttl">Past-Paper Ladder — opens AoPS in a new tab</div>
+<div class="card">
+  <div class="rung" style="color:var(--lime);">RUNG 1 · AMC 10 (Levels 1–2, untimed → timed)</div>
+  <div class="papers" id="rung1"></div>
+  <div class="rung" style="color:var(--amber);">RUNG 2 · AMC 12 (Levels 2–3, front half timed)</div>
+  <div class="papers" id="rung2"></div>
+  <div class="rung" style="color:var(--rose);">RUNG 3 · Full timed mocks (Level 4, save these)</div>
+  <div class="papers" id="rung3"></div>
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="paper" style="color:var(--lime);" href="https://artofproblemsolving.com/alcumus" target="_blank" rel="noopener">▶ Open Alcumus</a>
+    <a class="paper" href="https://artofproblemsolving.com/wiki/index.php/AMC_12_Problems_and_Solutions" target="_blank" rel="noopener">AMC 12 index</a>
+    <a class="paper" href="https://artofproblemsolving.com/wiki/index.php/AMC_10_Problems_and_Solutions" target="_blank" rel="noopener">AMC 10 index</a>
+    <a class="paper" href="https://www.acsimc.org/past-competition-examinations" target="_blank" rel="noopener">ACSIMC</a>
+  </div>
+</div>
+
+<div class="tools">
+  <button class="ghost" id="resetBtn">↺ Reset all progress</button>
+  <span class="save-note" id="saveNote">Progress saves automatically in this browser.</span>
+</div>
+<div class="foot">AMC 12 Quest · Jun 16 → Nov 13 · Objective: clean Q1–15 on exam day</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- data ----------
+  var LEVELS = [
+    {id:"L1",name:"Foundations",range:"JUN 16 – JUL 24",mode:"INTERNSHIP MODE · ~45 MIN/DAY",c:"#22D3EE",c2:"#38BDF8",quests:[
+      {id:"f1",t:"<b>Set up Alcumus</b> and finish your first topic session"},
+      {id:"f2",t:"<b>Patch weak topics on Khan</b> (logs, trig, sequences, complex numbers)"},
+      {id:"f3",t:"<b>AMC 10 Q1–15 untimed</b> — at least 3 papers, read every solution"},
+      {id:"f4",t:"<b>Sit ACSIMC June (Jun 27)</b> as a diagnostic",tag:"BOSS",tagc:"#F472B6"},
+      {id:"f5",t:"<b>Start the error log</b>"}
+    ]},
+    {id:"L2",name:"Ascent",range:"JUL 25 – AUG 31",mode:"INTERNSHIP OVER · ~1–1.5 HR/DAY",c:"#8B5CF6",c2:"#A78BFA",quests:[
+      {id:"a1",t:"<b>Algebra</b> week — Alcumus + book chapter"},
+      {id:"a2",t:"<b>Counting &amp; Probability</b> week"},
+      {id:"a3",t:"<b>Number Theory</b> week"},
+      {id:"a4",t:"<b>Geometry</b> week"},
+      {id:"a5",t:"<b>First full timed AMC 10 paper</b> (75 min)",tag:"+5XP",tagc:"#A3E635"},
+      {id:"a6",t:"<b>Cross over to AMC 12 Q1–15</b>"}
+    ]},
+    {id:"L3",name:"Proving Grounds",range:"SEP 1 – OCT 10",mode:"ESSAY SEASON · ~4 SESSIONS/WK",c:"#A3E635",c2:"#84CC16",quests:[
+      {id:"p1",t:"<b>4+ full AMC 12 sets</b> — front half timed"},
+      {id:"p2",t:"<b>Sit ACSIMC October (~Oct 11)</b> — full dress rehearsal",tag:"BOSS",tagc:"#F472B6"},
+      {id:"p3",t:"<b>Build your formula sheet</b> from recurring patterns"},
+      {id:"p4",t:"<b>Reach 50 error-log entries</b>"}
+    ]},
+    {id:"L4",name:"Final Prep",range:"OCT 11 – NOV 4",mode:"PEAK + TAPER",c:"#FBBF24",c2:"#FB923C",quests:[
+      {id:"b1",t:"<b>Full timed mock #1</b>"},
+      {id:"b2",t:"<b>Full timed mock #2</b>"},
+      {id:"b3",t:"<b>Full timed mock #3</b>"},
+      {id:"b4",t:"<b>Lock your pacing plan</b> (Q1–10 fast, plan which to skip)"},
+      {id:"b5",t:"<b>Clear Q1–15 in under 35 min</b>",tag:"⏱",tagc:"#FBBF24"},
+      {id:"b6",t:"<b>Registered + test site confirmed</b>"}
+    ]},
+    {id:"BOSS",name:"AMC 12 — Final Boss",range:"NOV 5 & NOV 13",mode:"25 Q · 75 MIN · NO CALCULATOR",c:"#FB7185",c2:"#F43F5E",quests:[
+      {id:"x1",t:"<b>Sit the AMC 12.</b> Bank the easy points. Run complete.",tag:"WIN",tagc:"#A3E635"}
+    ]}
+  ];
+
+  var BADGES = [
+    {id:"century",n:"Century",c:"#22D3EE",d:"100 Alcumus problems solved.",test:function(s){return s.c.alcumus>=100;}},
+    {id:"baseline",n:"Baseline Set",c:"#F472B6",d:"Complete the June ACSIMC.",test:function(s){return !!s.q.f4;}},
+    {id:"streak14",n:"Streak 14",c:"#8B5CF6",d:"14-day training streak.",test:function(s){return s.streakBest>=14;}},
+    {id:"firstblood",n:"First Blood",c:"#8B5CF6",d:"First full timed AMC 10 paper.",test:function(s){return !!s.q.a5;}},
+    {id:"sweep",n:"Topic Sweep",c:"#A3E635",d:"All 4 topics cleared once.",test:function(s){return s.q.a1&&s.q.a2&&s.q.a3&&s.q.a4;}},
+    {id:"dress",n:"Dress Rehearsal",c:"#A3E635",d:"Complete the October ACSIMC.",test:function(s){return !!s.q.p2;}},
+    {id:"archivist",n:"Error Archivist",c:"#A3E635",d:"50 error-log re-solves.",test:function(s){return s.c.errlog>=50;}},
+    {id:"clock",n:"Clock Tamer",c:"#FBBF24",d:"Q1–15 in under 35 min.",test:function(s){return !!s.q.b5;}},
+    {id:"mock",n:"Mock Master",c:"#FBBF24",d:"3 full timed AMC 12 mocks.",test:function(s){return s.q.b1&&s.q.b2&&s.q.b3;}},
+    {id:"boss",n:"Boss Down",c:"#FB7185",d:"Sit the AMC 12.",test:function(s){return !!s.q.x1;}}
+  ];
+
+  var W="https://artofproblemsolving.com/wiki/index.php/";
+  var RUNGS={
+    rung1:[["2015 AMC 10A","2015_AMC_10A_Problems"],["2017 AMC 10B","2017_AMC_10B_Problems"],["2018 AMC 10A","2018_AMC_10A_Problems"],["2019 AMC 10A","2019_AMC_10A_Problems"]],
+    rung2:[["2017 AMC 12A","2017_AMC_12A_Problems"],["2018 AMC 12A","2018_AMC_12A_Problems"],["2021 AMC 12A","2021_AMC_12A_Problems"],["2022 AMC 12A","2022_AMC_12A_Problems"]],
+    rung3:[["2023 AMC 12A","2023_AMC_12A_Problems"],["2023 AMC 12B","2023_AMC_12B_Problems"],["2024 AMC 12A","2024_AMC_12A_Problems"],["2025 AMC 12A","2025_AMC_12A_Problems"]]
+  };
+  var THRESH=[250,750,1150,1450];
+  var XPW={alcumus:1,papers:5,errlog:3,mocks:5};
+
+  // ---------- storage (localStorage w/ in-memory fallback) ----------
+  var KEY="amc12quest_v1", mem=null, persists=true;
+  try{ var t="__t"; localStorage.setItem(t,"1"); localStorage.removeItem(t); }catch(e){ persists=false; }
+  function load(){
+    if(!persists) return mem;
+    try{ var r=localStorage.getItem(KEY); return r?JSON.parse(r):null; }catch(e){ return null; }
+  }
+  function persist(s){
+    if(!persists){ mem=s; return; }
+    try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){ persists=false; mem=s; }
+  }
+
+  function fresh(){ return {q:{},c:{alcumus:0,papers:0,errlog:0,mocks:0},days:[],streakBest:0}; }
+  var S = load() || fresh();
+  // backfill shape
+  S.q=S.q||{}; S.c=S.c||{alcumus:0,papers:0,errlog:0,mocks:0}; S.days=S.days||[]; S.streakBest=S.streakBest||0;
+
+  // ---------- helpers ----------
+  function $(id){return document.getElementById(id);}
+  function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function xp(){ return S.c.alcumus*XPW.alcumus + S.c.papers*XPW.papers + S.c.errlog*XPW.errlog + S.c.mocks*XPW.mocks; }
+  function curLevel(x){ var n=1; for(var i=0;i<THRESH.length;i++){ if(x>=THRESH[i]) n=i+2; } return Math.min(n,5); }
+
+  function computeStreak(){
+    if(!S.days.length){ return 0; }
+    var set={}; S.days.forEach(function(d){set[d]=1;});
+    var streak=0, cur=new Date(); cur.setHours(0,0,0,0);
+    // streak counts only if today or yesterday is logged
+    if(!set[ymd(cur)]){ cur.setDate(cur.getDate()-1); if(!set[ymd(cur)]) return 0; }
+    while(set[ymd(cur)]){ streak++; cur.setDate(cur.getDate()-1); }
+    return streak;
+  }
+
+  // ---------- build static DOM once ----------
+  function buildLevels(){
+    var host=$("levels"); host.innerHTML="";
+    LEVELS.forEach(function(L){
+      var div=document.createElement("div"); div.className="level";
+      var qs=L.quests.map(function(q){
+        var tag = q.tag?(' <span class="tag" style="background:'+q.tagc+'">'+q.tag+'</span>'):'';
+        return '<div class="quest" data-q="'+q.id+'"><div class="box" data-c="'+L.c+'"></div><div class="qt">'+q.t+tag+'</div></div>';
+      }).join("");
+      div.innerHTML =
+        '<div class="lhead" style="background:linear-gradient(135deg,'+L.c+','+L.c2+');">'+
+          '<div class="l-meta"><div class="l1">'+L.id+' // '+L.mode+'</div><div class="l2">'+L.name+'</div><div class="l3">'+L.range+'</div></div>'+
+          '<div class="l-prog"><div data-prog="'+L.id+'">0/'+L.quests.length+'</div><div class="stamp" data-stamp="'+L.id+'">CLEARED</div></div>'+
+        '</div>'+
+        '<div class="lbody">'+qs+'</div>';
+      host.appendChild(div);
+    });
+  }
+  function buildBadges(){
+    var host=$("badges"); host.innerHTML="";
+    BADGES.forEach(function(b){
+      var d=document.createElement("div"); d.className="badge"; d.setAttribute("data-badge",b.id);
+      d.innerHTML='<span class="lock" data-lock="'+b.id+'">LOCKED</span><div class="bn"><span class="bdot" style="background:'+b.c+'"></span>'+b.n+'</div><div class="bc">'+b.d+'</div>';
+      host.appendChild(d);
+    });
+  }
+  function buildLadder(){
+    Object.keys(RUNGS).forEach(function(r){
+      var host=$(r); host.innerHTML="";
+      RUNGS[r].forEach(function(p){
+        var a=document.createElement("a"); a.className="paper"; a.href=W+p[1]; a.target="_blank"; a.rel="noopener"; a.textContent=p[0];
+        host.appendChild(a);
+      });
+    });
+  }
+  function buildHeat(){
+    var host=$("heat"); host.innerHTML="";
+    var set={}; S.days.forEach(function(d){set[d]=1;});
+    var today=new Date(); today.setHours(0,0,0,0); var tstr=ymd(today);
+    for(var i=34;i>=0;i--){
+      var dd=new Date(today); dd.setDate(today.getDate()-i); var k=ymd(dd);
+      var cell=document.createElement("div");
+      cell.className="day"+(set[k]?" on":"")+(k===tstr?" today":"");
+      cell.title=k;
+      host.appendChild(cell);
+    }
+  }
+
+  // ---------- render dynamic state ----------
+  function render(){
+    // counters
+    ["alcumus","papers","errlog","mocks"].forEach(function(k){ $("v_"+k).textContent=S.c[k]; });
+    // xp + bar + level
+    var x=xp(); $("xpTotal").textContent=x;
+    var pct=Math.min(100,(x/1450)*100); $("xpBar").style.width=pct+"%";
+    var lvl=curLevel(x); var name=LEVELS[Math.min(lvl-1,4)].name;
+    $("lvlNow").textContent=lvl+" — "+name;
+    // quests + level progress + stamps
+    LEVELS.forEach(function(L){
+      var done=0;
+      L.quests.forEach(function(q){
+        var el=document.querySelector('.quest[data-q="'+q.id+'"]');
+        if(!el) return;
+        if(S.q[q.id]){ el.classList.add("done"); el.querySelector(".box").style.background=L.c; done++; }
+        else { el.classList.remove("done"); el.querySelector(".box").style.background=""; }
+      });
+      document.querySelector('[data-prog="'+L.id+'"]').textContent=done+"/"+L.quests.length;
+      var stamp=document.querySelector('[data-stamp="'+L.id+'"]');
+      if(done===L.quests.length) stamp.classList.add("on"); else stamp.classList.remove("on");
+    });
+    // streak
+    var cur=computeStreak();
+    if(cur>S.streakBest){ S.streakBest=cur; }
+    $("streakNow").textContent=cur;
+    $("streakBest").textContent=S.streakBest;
+    $("sessTotal").textContent=S.days.length;
+    var today=ymd(new Date()); $("logBtn").disabled = S.days.indexOf(today)>=0;
+    // badges
+    BADGES.forEach(function(b){
+      var on=b.test(S);
+      document.querySelector('[data-badge="'+b.id+'"]').classList.toggle("on",on);
+      document.querySelector('[data-lock="'+b.id+'"]').textContent = on?"UNLOCKED":"LOCKED";
+    });
+    $("saveNote").textContent = persists ? "Progress saves automatically in this browser."
+      : "Heads up: this preview can't save. Download or host the file and it will remember your progress.";
+  }
+  function commit(){ persist(S); render(); }
+
+  // ---------- events ----------
+  document.addEventListener("click",function(e){
+    var q=e.target.closest(".quest");
+    if(q){ var id=q.getAttribute("data-q"); S.q[id]=!S.q[id]; if(!S.q[id]) delete S.q[id]; commit(); return; }
+    var inc=e.target.getAttribute&&e.target.getAttribute("data-inc");
+    if(inc){ S.c[inc]++; commit(); return; }
+    var dec=e.target.getAttribute&&e.target.getAttribute("data-dec");
+    if(dec){ S.c[dec]=Math.max(0,S.c[dec]-1); commit(); return; }
+  });
+  $("logBtn").addEventListener("click",function(){
+    var today=ymd(new Date());
+    if(S.days.indexOf(today)<0){ S.days.push(today); }
+    buildHeat(); commit();
+  });
+  $("resetBtn").addEventListener("click",function(){
+    if(confirm("Reset all quest progress, XP, streak and badges? This can't be undone.")){
+      S=fresh(); persist(S); buildHeat(); render();
+    }
+  });
+
+  // ---------- init ----------
+  buildLevels(); buildBadges(); buildLadder(); buildHeat(); render();
+})();
+</script>
+</body>
+</html>
